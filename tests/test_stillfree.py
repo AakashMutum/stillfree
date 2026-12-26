@@ -32,7 +32,7 @@ class Reading(unittest.TestCase):
         self.assertRaises(ValueError, sf.decode, bytes(range(128, 256)) * 9)
 
     def test_numbers(self):
-        for text, want in [("2,000", 2000), ("10k", 10000), ("1 million", 1000000), ("five", 5), ("3.5", 3.5)]:
+        for text, want in [("2,000", 2000), ("10k", 10000), ("1 million", 1000000), ("32 thousand", 32000), ("five", 5), ("3.5", 3.5)]:
             self.assertEqual(sf.number(text), want)
         self.assertRaises(ValueError, sf.number, "many")
 
@@ -41,6 +41,20 @@ class Reading(unittest.TestCase):
         got = sf.read("Hello there. Free plans get 1,000 texts daily. Bye.", rules)
         self.assertEqual(got, {"n": 1000, "value": "1,000 a day", "quote": "Free plans get 1,000 texts daily."})
         self.assertIsNone(sf.read("nothing here", rules))
+
+    def test_dollars_keep_two_decimals(self):
+        rules = [{"find": r"Free \$(?P<n>[\d.]+)", "say": "${n} a month"}]
+        self.assertEqual(sf.read("Free $0.10", rules)["value"], "$0.10 a month")
+        self.assertEqual(sf.read("Free $5", rules)["value"], "$5 a month")
+
+    def test_perplexity_reads_the_free_column(self):
+        limit = {l["id"]: l["rules"] for _, l in sf.limits(sf.load(sf.TOOLS))}
+        old = "Unlimited basic searches 3 Pro searches per day 3 Research uses per day"
+        new = "Very limited amount of Pro Searches. Feature Free Pro Pro Searches 3/day Weekly limits Research Queries 1/month"
+        self.assertEqual(sf.read(old, limit["perplexity-pro"])["value"], "3 a day")
+        self.assertEqual(sf.read(old, limit["perplexity-research"])["value"], "3 a day")
+        self.assertEqual(sf.read(new, limit["perplexity-pro"])["value"], "3 a day")
+        self.assertEqual(sf.read(new, limit["perplexity-research"])["value"], "1 a month")
 
     def test_lovable_daily_is_not_the_monthly_cap(self):
         rules = next(l["rules"] for _, l in sf.limits(sf.load(sf.TOOLS)) if l["id"] == "lovable-daily")

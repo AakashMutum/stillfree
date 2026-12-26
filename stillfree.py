@@ -26,7 +26,7 @@ WAYBACK = "https://web.archive.org"
 AGENT = "Mozilla/5.0 (compatible; stillfree/1.0; +https://github.com/AakashMutum/stillfree)"
 
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "ten": 10}
-SCALE = {"k": 1_000, "m": 1_000_000, "million": 1_000_000}
+SCALE = {"k": 1_000, "m": 1_000_000, "million": 1_000_000, "thousand": 1_000}
 
 
 class Text(HTMLParser):
@@ -63,11 +63,11 @@ def page_text(body):
 
 
 def number(text):
-    """'2,000' -> 2000, '10k' -> 10000, '1 million' -> 1000000, 'five' -> 5."""
+    """'2,000' -> 2000, '10k' -> 10000, '32 thousand' -> 32000, 'five' -> 5."""
     text = text.strip().lower().replace(",", "")
     if text in WORDS:
         return WORDS[text]
-    found = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(k|m|million)?", text)
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(k|m|million|thousand)?", text)
     if not found:
         raise ValueError(f"not a number: {text!r}")
     value = float(found[1]) * SCALE.get(found[2], 1)
@@ -95,7 +95,8 @@ def read(text, rules):
         if "n" in found.groupdict():
             n = number(found["n"])
             seen["n"] = n
-            seen["value"] = rule["say"].replace("{n}", f"{n:,}")
+            cents = "${n}" in rule["say"] and n != int(n)
+            seen["value"] = rule["say"].replace("{n}", f"{n:,.2f}" if cents else f"{n:,}")
         else:
             seen["value"] = rule["say"]
         return seen
