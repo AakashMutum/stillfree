@@ -1,4 +1,5 @@
 import contextlib
+import gzip
 import io
 import json
 import sys
@@ -23,6 +24,12 @@ class Reading(unittest.TestCase):
         html = "<html><script>99 credits</script><p>Free users get&nbsp;<b>150</b> daily tokens.</p></html>"
         self.assertEqual(sf.page_text(html), "Free users get 150 daily tokens.")
         self.assertEqual(sf.page_text("| Free account | `5` minutes |"), "Free account 5 minutes")
+
+    def test_gzipped_pages_are_unpacked_and_junk_is_refused(self):
+        page = "Free users\u2019 limit: 50 credits a day".encode()
+        self.assertEqual(sf.decode(gzip.compress(page)), page.decode())
+        self.assertEqual(sf.decode(page), page.decode())
+        self.assertRaises(ValueError, sf.decode, bytes(range(128, 256)) * 9)
 
     def test_numbers(self):
         for text, want in [("2,000", 2000), ("10k", 10000), ("1 million", 1000000), ("five", 5), ("3.5", 3.5)]:

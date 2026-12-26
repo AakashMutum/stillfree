@@ -12,6 +12,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -142,12 +143,25 @@ def update(entry, seen):
         entry["waiting"] = seen
 
 
+def decode(body):
+    """Bytes to text. The archive hands out some pages still gzipped, as the vendor sent them."""
+    if body[:2] == b"\x1f\x8b":
+        try:
+            body = zlib.decompressobj(31).decompress(body)
+        except zlib.error as error:
+            raise ValueError(f"broken gzip: {error}")
+    text = body.decode("utf-8", "replace")
+    if text.count("\ufffd") > len(text) / 20:
+        raise ValueError("not readable text")
+    return text
+
+
 def fetch(url, tries=1):
     request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept-Language": "en"})
     for attempt in range(tries):
         try:
             with urllib.request.urlopen(request, timeout=30) as reply:
-                return reply.read(8_000_000).decode("utf-8", "replace")
+                return decode(reply.read(8_000_000))
         except urllib.error.HTTPError as error:
             if error.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
                 raise
