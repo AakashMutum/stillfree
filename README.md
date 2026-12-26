@@ -22,7 +22,7 @@ Each limit in [`data/tools.json`](data/tools.json) has the official page and one
 - If the sentence is gone, nothing is guessed. The limit keeps the last day it was confirmed.
 - Where a company gives no number, the site says so.
 
-Every reading is in [`data/history.json`](data/history.json).
+Every reading is in [`history.json`](https://aakashmutum.github.io/stillfree/history.json), which the daily run updates on the site.
 
 ## Run it
 

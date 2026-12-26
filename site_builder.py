@@ -1,4 +1,5 @@
 """Turn data/tools.json and data/history.json into one static page."""
+import json
 import shutil
 from datetime import date
 from html import escape
@@ -115,4 +116,6 @@ def build(tools, history, out):
     out.mkdir(parents=True)
     (out / "index.html").write_text(page, "utf-8")
     shutil.copy(ASSETS / "style.css", out)
+    # The daily run picks this copy up again the next day.
+    (out / "history.json").write_text(json.dumps(history, indent=1, ensure_ascii=False, sort_keys=True), "utf-8")
     print(f"built {out / 'index.html'}: {len(known)} limits, {len(changes)} changes")

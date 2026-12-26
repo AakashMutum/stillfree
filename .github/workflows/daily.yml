@@ -9,8 +9,12 @@ on:
       backfill:
         description: "read archived copies first: 'all', or limit ids separated by spaces"
         default: ""
+      from_repo:
+        description: "start from the history in the repo, not the one on the site"
+        type: boolean
+        default: false
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency: daily
@@ -27,19 +31,19 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m unittest discover tests
+      - name: get the history from the site
+        if: ${{ !inputs.from_repo }}
+        run: |
+          code=$(curl -sL --retry 5 --retry-all-errors -o /tmp/history.json -w '%{http_code}' https://aakashmutum.github.io/stillfree/history.json || true)
+          if [ "$code" = 200 ]; then python -m json.tool /tmp/history.json > /dev/null && cp /tmp/history.json data/history.json
+          elif [ "$code" = 404 ]; then echo "no history on the site yet"
+          else echo "site answered $code"; exit 1; fi
       - if: inputs.backfill != ''
         env:
           IDS: ${{ inputs.backfill }}
         run: if [ "$IDS" = all ]; then python -u stillfree.py backfill; else python -u stillfree.py backfill $IDS; fi
       - if: github.event_name != 'push' || hashFiles('data/history.json') == ''
         run: python -u stillfree.py check
-      - run: |
-          git config user.name "AakashMutum"
-          git config user.email "$(git log -1 --format=%ae)"
-          git add data/history.json
-          git diff --cached --quiet || git commit -m "read limits $(date -u +%F)"
-          git pull --rebase
-          git push
       - run: python stillfree.py build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
