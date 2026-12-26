@@ -39,7 +39,8 @@
   {"find":"KIRO FREE \\$0 per month (?P<n>\\d+) credits","say":"{n} a month"}]}]},
 {"id":"lovable","name":"Lovable","maker":"Lovable","kind":"Coding","limits":[
  {"id":"lovable-daily","what":"Build credits","url":"https://docs.lovable.dev/introduction/plans-and-credits","rules":[
-  {"find":"(?P<n>\\d+) (?:daily (?:build )?credits|(?:build )?credits (?:per|a|each) day)","say":"{n} a day"}]},
+  {"find":"(?P<n>\\d+) per day, up to \\d+ per month","say":"{n} a day"},
+  {"find":"(?P<n>\\d+) (?:daily (?:build )?credits(?! in the calendar month)|(?:build )?credits (?:per|a|each) day)","say":"{n} a day"}]},
  {"id":"lovable-monthly","what":"Build credits, monthly cap","url":"https://docs.lovable.dev/introduction/plans-and-credits","rules":[
   {"find":"(?:up to|cap(?:ped)? (?:at|of)|maximum of) (?P<n>\\d+) (?:credits )?(?:per|a) (?:calendar )?month","say":"{n} a month"}]}]},
 {"id":"v0","name":"v0","maker":"Vercel","kind":"Coding","limits":[

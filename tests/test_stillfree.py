@@ -31,6 +31,12 @@ class Reading(unittest.TestCase):
         self.assertEqual(got, {"n": 1000, "value": "1,000 a day", "quote": "Free plans get 1,000 texts daily."})
         self.assertIsNone(sf.read("nothing here", rules))
 
+    def test_lovable_daily_is_not_the_monthly_cap(self):
+        rules = next(l["rules"] for _, l in sf.limits(sf.load(sf.TOOLS)) if l["id"] == "lovable-daily")
+        self.assertEqual(sf.read("used 30 daily build credits in the calendar month. Free 5 per day, up to 30 per month",
+                                 rules)["n"], 5)
+        self.assertIsNone(sf.read("used 30 daily build credits in the calendar month", rules))
+
     def test_every_rule_is_valid(self):
         ids = set()
         for tool, limit in sf.limits(sf.load(sf.TOOLS)):
