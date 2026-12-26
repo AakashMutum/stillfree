@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Still free: what free AI gives you today</title>
+<meta name="description" content="The free limits of ChatGPT, Claude, Gemini and other AI tools, read from their own pages every day, with every past change and an archived page as proof.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<div class="intro">
+<p class="name">Still free</p>
+<h1>What free AI gives you today, and what it used to</h1>
+<p>{{LIMITS}} free limits from {{TOOLS}} tools, read from their own pages every day. {{CHANGES}} changes found since {{SINCE}}. Open any row for the exact words and the archived page.</p>
+<p class="checked">Last read {{CHECKED}}</p>
+</div>
+<div class="latest"><h2>Latest changes</h2><ol>{{LATEST}}</ol></div>
+</header>
+<nav aria-label="Kinds of tool">{{NAV}}</nav>
+<main>{{SECTIONS}}</main>
+<footer>
+<p>Limits can differ by country and account. A change is dated between the last page that showed the old limit and the first that showed the new one. Not run by any company listed here.</p>
+<p><a href="https://github.com/AakashMutum/stillfree">Code and data on GitHub</a></p>
+</footer>
+<script>
+const open = () => {
+  const row = location.hash && document.getElementById(location.hash.slice(1));
+  if (row && row.tagName === "DETAILS") { row.open = true; row.scrollIntoView({ block: "center" }); }
+};
+addEventListener("hashchange", open);
+open();
+</script>
+</body>
+</html>
