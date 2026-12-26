@@ -1,0 +1,94 @@
+[
+{"id":"chatgpt","name":"ChatGPT","maker":"OpenAI","kind":"Chat","limits":[
+ {"id":"chatgpt-messages","what":"Chat messages","url":"https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq","rules":[
+  {"find":"Free tier, you can send unlimited everyday text messages","say":"Unlimited everyday text"},
+  {"find":"(?:up to |limit of )?(?P<n>\\d+) messages (?:with GPT-5[.\\d]* )?every (?:5|five) hours","say":"{n} messages every 5 hours, then a smaller model"},
+  {"find":"limited? (?:to|on) the number of messages (?:they|you) can send","say":"Limited, no number given"}]},
+ {"id":"chatgpt-storage","what":"File library","url":"https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq","rules":[
+  {"find":"Library with (?P<n>\\d+) MB of storage","say":"{n} MB"}]}]},
+{"id":"claude","name":"Claude","maker":"Anthropic","kind":"Chat","limits":[
+ {"id":"claude-usage","what":"Chat messages","url":"https://support.claude.com/en/articles/8114491-get-started-with-claude","old_urls":["https://support.anthropic.com/en/articles/8114491-getting-started-with-claude"],"rules":[
+  {"find":"session-based usage limit that will reset every five hours","say":"No number given, resets every 5 hours"},
+  {"find":"number of messages you can send will vary (?:based on|depending on) (?:current )?demand","say":"No number given, varies with demand"}]}]},
+{"id":"gemini","name":"Gemini","maker":"Google","kind":"Chat","limits":[
+ {"id":"gemini-prompts","what":"Prompts","url":"https://support.google.com/gemini/answer/16275805?hl=en","old_urls":["https://support.google.com/gemini/answer/16275805"],"rules":[
+  {"find":"Without an AI plan Standard limits","say":"No number given, resets every 5 hours up to a weekly cap"},
+  {"find":"Up to (?P<n>\\d+) prompts/day","say":"{n} Pro prompts a day"}]},
+ {"id":"gemini-context","what":"Memory in one chat","url":"https://support.google.com/gemini/answer/16275805?hl=en","old_urls":["https://support.google.com/gemini/answer/16275805"],"rules":[
+  {"find":"Without an AI plan (?P<n>\\d+k) tokens","say":"{n} tokens"},
+  {"find":"Context (?:window )?size (?P<n>\\d+k)","say":"{n} tokens"}]}]},
+{"id":"perplexity","name":"Perplexity","maker":"Perplexity","kind":"Chat","limits":[
+ {"id":"perplexity-pro","what":"Pro searches","url":"https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you","rules":[
+  {"find":"Pro Search(?:es)?(?: Queries)? (?P<n>\\d+) ?(?:/|per )day","say":"{n} a day"}]},
+ {"id":"perplexity-research","what":"Research reports","url":"https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you","rules":[
+  {"find":"Research Queries (?P<n>\\d+) ?(?:/|per )month","say":"{n} a month"},
+  {"find":"Research Queries (?P<n>\\d+) ?(?:/|per )day","say":"{n} a day"}]}]},
+{"id":"notebooklm","name":"NotebookLM (Gemini Notebook)","maker":"Google","kind":"Chat","limits":[
+ {"id":"notebooklm-notebooks","what":"Notebooks","url":"https://support.google.com/notebooklm/answer/16213268?hl=en","old_urls":["https://support.google.com/notebooklm/answer/16213268"],"rules":[
+  {"find":"(?P<n>\\d+) ?/ ?user","say":"{n} notebooks"},
+  {"find":"(?P<n>\\d+) notebooks","say":"{n} notebooks"}]},
+ {"id":"notebooklm-sources","what":"Sources in a notebook","url":"https://support.google.com/notebooklm/answer/16213268?hl=en","old_urls":["https://support.google.com/notebooklm/answer/16213268"],"rules":[
+  {"find":"(?P<n>\\d+) ?/ ?notebook","say":"{n} sources"},
+  {"find":"(?P<n>\\d+) sources","say":"{n} sources"}]}]},
+{"id":"copilot","name":"GitHub Copilot","maker":"GitHub","kind":"Coding","limits":[
+ {"id":"copilot-completions","what":"Code completions","url":"https://docs.github.com/en/copilot/get-started/plans","old_urls":["https://docs.github.com/en/copilot/about-github-copilot/subscription-plans-for-github-copilot","https://docs.github.com/en/copilot/about-github-copilot/plans-for-github-copilot"],"rules":[
+  {"find":"(?P<n>2,?\\d{3}|\\d{3,4}) (?:inline suggestions|completions|code completions) (?:per|a) month","say":"{n} a month"}]}]},
+{"id":"kiro","name":"Kiro","maker":"Amazon","kind":"Coding","limits":[
+ {"id":"kiro-credits","what":"Credits","url":"https://kiro.dev/pricing/","rules":[
+  {"find":"(?P<n>\\d+) credits per month","say":"{n} a month"},
+  {"find":"KIRO FREE \\$0 per month (?P<n>\\d+) credits","say":"{n} a month"}]}]},
+{"id":"lovable","name":"Lovable","maker":"Lovable","kind":"Coding","limits":[
+ {"id":"lovable-daily","what":"Build credits","url":"https://docs.lovable.dev/introduction/plans-and-credits","rules":[
+  {"find":"(?P<n>\\d+) (?:daily (?:build )?credits|(?:build )?credits (?:per|a|each) day)","say":"{n} a day"}]},
+ {"id":"lovable-monthly","what":"Build credits, monthly cap","url":"https://docs.lovable.dev/introduction/plans-and-credits","rules":[
+  {"find":"(?:up to|cap(?:ped)? (?:at|of)|maximum of) (?P<n>\\d+) (?:credits )?(?:per|a) (?:calendar )?month","say":"{n} a month"}]}]},
+{"id":"v0","name":"v0","maker":"Vercel","kind":"Coding","limits":[
+ {"id":"v0-messages","what":"Messages","url":"https://v0.app/docs/pricing.md","old_urls":["https://v0.app/docs/pricing"],"rules":[
+  {"find":"(?P<n>\\d+) messages","say":"{n} a day"}]}]},
+{"id":"leonardo","name":"Leonardo","maker":"Canva","kind":"Images","limits":[
+ {"id":"leonardo-tokens","what":"Tokens","url":"https://intercom.help/leonardo-ai/en/articles/9044700-tokens-frequently-asked-questions","rules":[
+  {"find":"Free users (?:get|have a daily allowance of) (?P<n>\\d+)","say":"{n} a day"}]}]},
+{"id":"ideogram","name":"Ideogram","maker":"Ideogram","kind":"Images","limits":[
+ {"id":"ideogram-credits","what":"Credits","url":"https://docs.ideogram.ai/plans-and-pricing/personal-plans","old_urls":["https://docs.ideogram.ai/plans-and-pricing/available-plans"],"rules":[
+  {"find":"Free accounts get (?P<n>\\d+) credits each week","say":"{n} a week"},
+  {"find":"(?P<n>\\d+) (?:slow )?credits (?:per|a|each|/) ?week","say":"{n} a week"},
+  {"find":"(?P<n>\\d+) (?:slow )?credits (?:per|a|each|/) ?day","say":"{n} a day"}]}]},
+{"id":"runway","name":"Runway","maker":"Runway","kind":"Video","limits":[
+ {"id":"runway-credits","what":"Credits","url":"https://help.runwayml.com/hc/en-us/articles/50404627334547-Free-plan-details","old_urls":["https://help.runwayml.com/hc/en-us/articles/15124877443219-How-do-credits-work"],"rules":[
+  {"find":"(?P<n>\\d+) credits \\(one time\\)","say":"{n} once, never refilled"},
+  {"find":"one[- ]time (?:deposit|grant|allotment) of (?P<n>\\d+)","say":"{n} once, never refilled"}]}]},
+{"id":"heygen","name":"HeyGen","maker":"HeyGen","kind":"Video","limits":[
+ {"id":"heygen-videos","what":"Videos","url":"https://www.heygen.com/pricing","rules":[
+  {"find":"(?P<n>\\d+) videos (?:a|per|/) ?month","say":"{n} a month"}]}]},
+{"id":"suno","name":"Suno","maker":"Suno","kind":"Music and voice","limits":[
+ {"id":"suno-credits","what":"Credits","url":"https://help.suno.com/en/articles/2418177","rules":[
+  {"find":"(?P<n>\\d+) credits are replenished once daily","say":"{n} a day"},
+  {"find":"(?P<n>\\d+) credits (?:per|a|each|every) day","say":"{n} a day"}]}]},
+{"id":"elevenlabs","name":"ElevenLabs","maker":"ElevenLabs","kind":"Music and voice","limits":[
+ {"id":"elevenlabs-credits","what":"Credits","url":"https://elevenlabs.io/pricing","rules":[
+  {"find":"(?P<n>\\d+k|10,000) (?:credits|characters) ?(?:per|a|/) ?month","say":"{n} a month"}]}]},
+{"id":"otter","name":"Otter","maker":"Otter.ai","kind":"Music and voice","limits":[
+ {"id":"otter-minutes","what":"Meeting transcription","url":"https://otter.ai/pricing","old_urls":["https://otter.ai/pricing.md"],"rules":[
+  {"find":"(?P<n>300|600) (?:monthly )?(?:transcription )?minutes","say":"{n} minutes a month"}]}]},
+{"id":"openrouter","name":"OpenRouter","maker":"OpenRouter","kind":"APIs","limits":[
+ {"id":"openrouter-requests","what":"Requests to free models","url":"https://openrouter.ai/docs/faq","old_urls":["https://openrouter.ai/docs/limits","https://openrouter.ai/docs/api-reference/limits"],"rules":[
+  {"find":"(?:limited to|limit(?:ed)? (?:is|of)|low rate limits \\() ?(?P<n>50|100|200) (?:free model API |:free model |free model )?requests (?:per|a) day","say":"{n} a day"}]}]},
+{"id":"groq","name":"Groq","maker":"Groq","kind":"APIs","limits":[
+ {"id":"groq-gptoss","what":"Requests to gpt-oss-120b","url":"https://console.groq.com/docs/rate-limits","rules":[
+  {"find":"gpt-oss-120b \\d+ (?P<n>[\\d.]+K?) ","say":"{n} a day"}]}]},
+{"id":"cloudflare","name":"Cloudflare Workers AI","maker":"Cloudflare","kind":"APIs","limits":[
+ {"id":"cloudflare-neurons","what":"Neurons (their compute unit)","url":"https://developers.cloudflare.com/workers-ai/platform/pricing/","rules":[
+  {"find":"total of (?P<n>[\\d,]+) Neurons per day","say":"{n} a day"}]}]},
+{"id":"cohere","name":"Cohere","maker":"Cohere","kind":"APIs","limits":[
+ {"id":"cohere-calls","what":"API calls on a trial key","url":"https://docs.cohere.com/docs/rate-limits","rules":[
+  {"find":"limited to (?P<n>[\\d,]+) API calls (?:a|per) month","say":"{n} a month"}]}]},
+{"id":"cerebras","name":"Cerebras","maker":"Cerebras","kind":"APIs","limits":[
+ {"id":"cerebras-tokens","what":"Tokens with gpt-oss-120b","url":"https://inference-docs.cerebras.ai/support/rate-limits","rules":[
+  {"find":"gpt-oss-120b (?:\\S+ ){2,5}?(?P<n>\\d+M)(?: \\d+M)? ","say":"{n} a day"}]}]},
+{"id":"huggingface","name":"Hugging Face","maker":"Hugging Face","kind":"APIs","limits":[
+ {"id":"huggingface-gpu","what":"GPU time on Spaces","url":"https://huggingface.co/docs/hub/en/spaces-zerogpu","old_urls":["https://huggingface.co/docs/hub/spaces-zerogpu"],"rules":[
+  {"find":"Free account (?P<n>[\\d.]+) minutes","say":"{n} minutes a day"}]},
+ {"id":"huggingface-credits","what":"Credits for hosted models","url":"https://huggingface.co/docs/inference-providers/pricing","rules":[
+  {"find":"Free Users None","say":"None"},
+  {"find":"Free Users (?:subject to [\\w ]+)?(?:less than )?\\$(?P<n>[\\d.]+)","say":"${n} a month"}]}]}
+]

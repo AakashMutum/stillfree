@@ -1,0 +1,89 @@
+import json
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+import site_builder
+import stillfree as sf
+
+
+def seen(value, day, n=None):
+    out = {"value": value, "date": day, "url": f"u/{day}", "quote": value}
+    return out if n is None else {**out, "n": n}
+
+
+class Reading(unittest.TestCase):
+    def test_page_text_drops_scripts_and_markup(self):
+        html = "<html><script>99 credits</script><p>Free users get&nbsp;<b>150</b> daily tokens.</p></html>"
+        self.assertEqual(sf.page_text(html), "Free users get 150 daily tokens.")
+        self.assertEqual(sf.page_text("| Free account | `5` minutes |"), "Free account 5 minutes")
+
+    def test_numbers(self):
+        for text, want in [("2,000", 2000), ("10k", 10000), ("1 million", 1000000), ("five", 5), ("3.5", 3.5)]:
+            self.assertEqual(sf.number(text), want)
+        self.assertRaises(ValueError, sf.number, "many")
+
+    def test_first_matching_rule_wins_and_keeps_the_sentence(self):
+        rules = [{"find": "unlimited texts", "say": "Unlimited"}, {"find": r"(?P<n>[\d,]+) texts", "say": "{n} a day"}]
+        got = sf.read("Hello there. Free plans get 1,000 texts daily. Bye.", rules)
+        self.assertEqual(got, {"n": 1000, "value": "1,000 a day", "quote": "Free plans get 1,000 texts daily."})
+        self.assertIsNone(sf.read("nothing here", rules))
+
+    def test_every_rule_is_valid(self):
+        ids = set()
+        for tool, limit in sf.limits(sf.load(sf.TOOLS)):
+            self.assertNotIn(limit["id"], ids)
+            ids.add(limit["id"])
+            for rule in limit["rules"]:
+                groups = sf.re.compile(rule["find"]).groupindex
+                self.assertEqual("n" in groups, "{n}" in rule["say"], limit["id"])
+
+
+class History(unittest.TestCase):
+    def test_fold_merges_and_unfold_round_trips(self):
+        steps = sf.fold([seen("b", "2025-03-01"), seen("a", "2025-01-01"), seen("a", "2025-02-01")])
+        self.assertEqual([(s["value"], s["first"], s["last"]) for s in steps],
+                         [("a", "2025-01-01", "2025-02-01"), ("b", "2025-03-01", "2025-03-01")])
+        self.assertEqual(sf.fold(sf.unfold(steps)), steps)
+
+    def test_new_value_needs_two_days(self):
+        entry = {"steps": sf.fold([seen("a", "2025-01-01")])}
+        sf.update(entry, seen("b", "2025-01-02"))
+        self.assertEqual(len(entry["steps"]), 1)
+        sf.update(entry, seen("b", "2025-01-02"))
+        self.assertEqual(len(entry["steps"]), 1)
+        sf.update(entry, seen("b", "2025-01-03"))
+        self.assertEqual(entry["steps"][-1]["first"], "2025-01-02")
+        self.assertNotIn("waiting", entry)
+
+    def test_one_odd_page_is_forgotten(self):
+        entry = {"steps": sf.fold([seen("a", "2025-01-01")])}
+        sf.update(entry, seen("b", "2025-01-02"))
+        sf.update(entry, seen("a", "2025-01-03"))
+        self.assertEqual([s["value"] for s in entry["steps"]], ["a"])
+        self.assertNotIn("waiting", entry)
+
+    def test_older_archived_copy_changes_nothing(self):
+        entry = {"steps": sf.fold([seen("a", "2025-01-05")])}
+        before = json.dumps(entry)
+        sf.update(entry, seen("b", "2025-01-02"))
+        self.assertEqual(json.dumps(entry), before)
+
+
+class Page(unittest.TestCase):
+    def test_direction_only_compares_like_with_like(self):
+        a, b = seen("50 a day", "2025-01-01", 50), seen("100 a day", "2025-02-01", 100)
+        self.assertEqual(site_builder.direction(a, b), "more")
+        self.assertEqual(site_builder.direction(b, a), "less")
+        self.assertEqual(site_builder.direction(a, seen("60 a month", "2025-02-01", 60)), "changed")
+
+    def test_vendor_words_are_escaped(self):
+        steps = sf.fold([seen("<img src=x>", "2025-01-01")])
+        html = site_builder.row({"name": "T"}, {"id": "t", "what": "w", "url": "https://x"}, steps, date(2025, 1, 2))
+        self.assertNotIn("<img", html)
+
+
+if __name__ == "__main__":
+    unittest.main()
