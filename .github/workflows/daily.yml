@@ -1,0 +1,49 @@
+name: daily
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: "read archived copies first: 'all', or limit ids separated by spaces"
+        default: ""
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: daily
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m unittest discover tests
+      - if: inputs.backfill != ''
+        env:
+          IDS: ${{ inputs.backfill }}
+        run: if [ "$IDS" = all ]; then python -u stillfree.py backfill; else python -u stillfree.py backfill $IDS; fi
+      - if: github.event_name != 'push' || hashFiles('data/history.json') == ''
+        run: python -u stillfree.py check
+      - run: |
+          git config user.name "AakashMutum"
+          git config user.email "$(git log -1 --format=%ae)"
+          git add data/history.json
+          git diff --cached --quiet || git commit -m "read limits $(date -u +%F)"
+          git pull --rebase
+          git push
+      - run: python stillfree.py build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
