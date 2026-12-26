@@ -1,0 +1,23 @@
+name: archive
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: timeout 150m python -u stillfree.py archive ${{ matrix.part }}/4 || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.part }}
+          path: archive

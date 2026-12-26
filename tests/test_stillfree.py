@@ -1,8 +1,12 @@
+import contextlib
+import io
 import json
 import sys
+import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import site_builder
@@ -76,6 +80,25 @@ class History(unittest.TestCase):
         before = json.dumps(entry)
         sf.update(entry, seen("b", "2025-01-02"))
         self.assertEqual(json.dumps(entry), before)
+
+    def test_backfill_reads_saved_copies(self):
+        limit = {"id": "t", "url": "https://x.com/a", "old_urls": ["https://x.com/a*"],
+                 "rules": [{"find": r"(?P<n>\d+) credits a day", "say": "{n} a day"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "tools.json").write_text(json.dumps([{"id": "t", "limits": [limit]}]), "utf-8")
+            with mock.patch.multiple(sf, TOOLS=tmp / "tools.json", HISTORY=tmp / "history.json",
+                                     ARCHIVE=tmp / "archive"):
+                sf.folder("https://x.com/a*").mkdir(parents=True)
+                for day, n in [("2025-01-01", 50), ("2025-02-01", 20)]:
+                    (sf.folder("https://x.com/a*") / f"{day}.txt").write_text(
+                        f"https://old/{day}\nFree plans get {n} credits a day.\n", "utf-8")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    sf.backfill()
+                steps = sf.load(sf.HISTORY)["t"]["steps"]
+        self.assertEqual([(s["value"], s["first"], s["first_url"]) for s in steps],
+                         [("50 a day", "2025-01-01", "https://old/2025-01-01"),
+                          ("20 a day", "2025-02-01", "https://old/2025-02-01")])
 
 
 class Page(unittest.TestCase):

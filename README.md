@@ -30,12 +30,15 @@ Python 3.10 or newer, nothing to install.
 
 ```
 python stillfree.py check
-python stillfree.py backfill suno
+python stillfree.py archive 1/1
+python stillfree.py backfill
 python stillfree.py build
 python -m unittest discover tests
 ```
 
-To add a tool, add it to `data/tools.json` and run `backfill` with its id.
+`archive` saves the text of old copies to `archive/`, which takes a few hours. `backfill` reads that folder without the network, so patterns can be changed and tried again. The archive workflow runs the first step on GitHub in four parts.
+
+To add a tool, add it to `data/tools.json` and run both.
 
 ## License
 

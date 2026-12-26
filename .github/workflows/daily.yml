@@ -6,9 +6,6 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      backfill:
-        description: "read archived copies first: 'all', or limit ids separated by spaces"
-        default: ""
       from_repo:
         description: "start from the history in the repo, not the one on the site"
         type: boolean
@@ -21,7 +18,7 @@ concurrency: daily
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -38,10 +35,6 @@ jobs:
           if [ "$code" = 200 ]; then python -m json.tool /tmp/history.json > /dev/null && cp /tmp/history.json data/history.json
           elif [ "$code" = 404 ]; then echo "no history on the site yet"
           else echo "site answered $code"; exit 1; fi
-      - if: inputs.backfill != ''
-        env:
-          IDS: ${{ inputs.backfill }}
-        run: if [ "$IDS" = all ]; then python -u stillfree.py backfill; else python -u stillfree.py backfill $IDS; fi
       - if: github.event_name != 'push' || hashFiles('data/history.json') == ''
         run: python -u stillfree.py check
       - run: python stillfree.py build

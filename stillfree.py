@@ -1,8 +1,9 @@
 """Read free limits from vendor pages, today and in the past.
 
-    python stillfree.py check               read every page once and save what it says
-    python stillfree.py backfill [id ...]   read old copies from the Wayback Machine
-    python stillfree.py build               write the site to _site/
+    python stillfree.py check          read every page once and save what it says
+    python stillfree.py archive I/N    save old copies from the Wayback Machine to archive/, part I of N
+    python stillfree.py backfill       read the saved copies into the history
+    python stillfree.py build          write the site to _site/
 """
 import json
 import re
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 TOOLS = ROOT / "data" / "tools.json"
 HISTORY = ROOT / "data" / "history.json"
+ARCHIVE = ROOT / "archive"
 WAYBACK = "https://web.archive.org"
 AGENT = "Mozilla/5.0 (compatible; stillfree/1.0; +https://github.com/AakashMutum/stillfree)"
 
@@ -144,7 +146,7 @@ def fetch(url, tries=1):
     request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept-Language": "en"})
     for attempt in range(tries):
         try:
-            with urllib.request.urlopen(request, timeout=60) as reply:
+            with urllib.request.urlopen(request, timeout=30) as reply:
                 return reply.read(8_000_000).decode("utf-8", "replace")
         except urllib.error.HTTPError as error:
             if error.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
@@ -152,16 +154,21 @@ def fetch(url, tries=1):
         except OSError:
             if attempt == tries - 1:
                 raise
-        time.sleep(15 * (attempt + 1))
+        time.sleep(20 * (attempt + 1))
 
 
 def copies(url, since="2023"):
-    """One archived copy of a page per month, oldest first: (date, address)."""
+    """One archived copy of a page per month, oldest first: (date, address).
+    An address ending in * covers every page that starts with it."""
     query = urllib.parse.urlencode({
         "url": url, "output": "json", "fl": "timestamp,original", "from": since,
-        "filter": "statuscode:200", "collapse": "timestamp:6"})
+        "filter": "statuscode:200"})
     rows = json.loads(fetch(f"{WAYBACK}/cdx/search/cdx?{query}", tries=4) or "[]")[1:]
-    return [(f"{t[:4]}-{t[4:6]}-{t[6:8]}", f"{WAYBACK}/web/{t}/{original}") for t, original in rows]
+    months = {}
+    for t, original in sorted(rows):
+        if not re.search(r"[?&]hl=(?!en)", original):
+            months.setdefault(t[:6], (f"{t[:4]}-{t[4:6]}-{t[6:8]}", f"{WAYBACK}/web/{t}/{original}"))
+    return list(months.values())
 
 
 def raw(copy):
@@ -221,40 +228,72 @@ def check():
     print(f"{len(missed)} not found: {', '.join(missed) or 'none'}")
 
 
-def backfill(only):
-    history, pages = load(HISTORY, {}), {}
-    for tool, limit in limits(load(TOOLS)):
-        if only and limit["id"] not in only and tool["id"] not in only:
+def covers(address, url):
+    """Whether an address ending in * takes in this url."""
+    return address.endswith("*") and address != url and url.startswith(address[:-1])
+
+
+def addresses(limit):
+    return [limit["url"], *limit.get("old_urls", [])]
+
+
+def folder(url):
+    return ARCHIVE / re.sub(r"[^a-z0-9]+", "-", url.split("://")[-1].lower()).strip("-")
+
+
+def archive(part, parts):
+    """Save the text of old copies to archive/, for one part of the pages."""
+    urls = {url for _, limit in limits(load(TOOLS)) for url in addresses(limit)}
+    urls = sorted(url for url in urls if not any(covers(other, url) for other in urls))
+    for url in urls[part - 1::parts]:
+        try:
+            found = copies(url)
+        except (OSError, ValueError) as error:
+            print(f"{url}: {error}")
             continue
-        sightings = []
-        for url in [limit["url"], *limit.get("old_urls", [])]:
-            if url not in pages:
-                pages[url] = []
+        saved = 0
+        for date, copy in found:
+            path = folder(url) / f"{date}.txt"
+            if not path.exists():
                 try:
-                    for date, copy in copies(url):
-                        try:
-                            pages[url].append((date, copy, page_text(fetch(raw(copy), tries=3))))
-                        except (OSError, ValueError) as error:
-                            print(f"  {copy}: {error}")
-                        time.sleep(1.5)
+                    text = page_text(fetch(raw(copy), tries=3))
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(f"{copy}\n{text}\n", "utf-8")
                 except (OSError, ValueError) as error:
-                    print(f"  {url}: {error}")
-            for date, copy, text in pages[url]:
-                if hit := read(text, limit["rules"]):
-                    sightings.append(dict(hit, date=date, url=copy))
-                else:
-                    print(f"  {limit['id']} {date}: no match")
+                    print(f"  missed {copy}: {error}")
+                    continue
+                finally:
+                    time.sleep(4)
+            saved += 1
+        print(f"{url}: {saved} of {len(found)} copies")
+
+
+def backfill():
+    """Read the saved copies into the history."""
+    history, tools = load(HISTORY, {}), load(TOOLS)
+    for _, limit in limits(tools):
+        sightings, unread = [], []
+        for path in sorted(p for url in addresses(limit) for p in folder(url).glob("*.txt")):
+            copy, _, text = path.read_text("utf-8").partition("\n")
+            if hit := read(text.strip(), limit["rules"]):
+                sightings.append(dict(hit, date=path.stem, url=copy))
+            else:
+                unread.append(path.stem)
         entry = history.setdefault(limit["id"], {})
         entry["steps"] = fold([*unfold(entry.get("steps", [])), *sightings])
         print(f"{limit['id']}: " + " -> ".join(f"{s['value']} [{s['first']}..{s['last']}]" for s in entry["steps"]))
-        save(history)
+        if unread:
+            print(f"  no match: {' '.join(sorted(unread))}")
+    save(history)
 
 
 def main(args):
     if args == ["check"]:
         check()
-    elif args[:1] == ["backfill"]:
-        backfill(args[1:])
+    elif len(args) == 2 and args[0] == "archive" and re.fullmatch(r"[1-9]\d*/[1-9]\d*", args[1]):
+        archive(*map(int, args[1].split("/")))
+    elif args == ["backfill"]:
+        backfill()
     elif args == ["build"]:
         import site_builder
         site_builder.build(load(TOOLS), load(HISTORY, {}), ROOT / "_site")
